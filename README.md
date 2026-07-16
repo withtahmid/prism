@@ -1,0 +1,83 @@
+# Prism — Free Online Markdown Editor & Reader with Live Preview
+
+**[✨ Try Prism now → withtahmid.github.io/prism](https://withtahmid.github.io/prism/)**
+
+Prism is a **free, open-source markdown editor and reader** that runs entirely in your browser. Write markdown with a **live preview**, syntax-highlighted code blocks, GFM tables, task lists, callouts, TeX math, and footnotes — in a beautiful dark-first interface. No sign-up, no server, no tracking: every document is saved to your browser's localStorage and **never leaves your device**.
+
+![Prism markdown editor — split view with live preview](public/og.png)
+
+## Why Prism?
+
+- ⚡ **Instant live preview** — rendering happens on every keystroke with a dependency-free custom engine
+- 🌗 **Dark-first design** — an editor that's easy on the eyes, with a distraction-free Read mode
+- 🔒 **Private by design** — documents persist locally in your browser; nothing is uploaded or tracked
+- 📄 **Multi-document** — create, import, rename, and organize documents in a collapsible sidebar (`Ctrl+B`)
+- 🚀 **Zero install** — it's a static web page; open the link and start writing
+
+## Features
+
+- **Three view modes** — Write (editor only), Split (editor + live preview), Read (clean centered reading page)
+- **Resizable split view** — drag the divider to resize editor/preview (20–80%, double-click to reset)
+- **Synced scrolling** — in Split view the preview tracks your position as you scroll the markdown, and vice versa
+- **Zoom** — 50–200% magnification via toolbar buttons, `Ctrl` `+` / `-` / `0`, or `Ctrl` + scroll wheel
+- **Import** — open `.md` files from the sidebar or drag & drop them anywhere in the window
+- **Customizable appearance** — six curated accent schemes (Notion Red by default, plus Azure, Jade, Marigold, Iris, and Orchid — derived from Notion's dark-mode palette, all WCAG AA on the dark background), five common reading fonts (IBM Plex Sans, Inter, System UI, Georgia, JetBrains Mono), a colorful-headings toggle, and adjustable reading width
+- **Export** — download as `.md`, as a dark PDF exactly as rendered, or as a formal black-on-white PDF
+- **Heading anchors** — GitHub-style slug ids on every heading, so `[table of contents](#section)` links jump to their section
+- **Syntax highlighting** for JavaScript, TypeScript, Python, HTML, CSS, JSON, Bash, SQL, Rust, and Go
+- **GitHub Flavored Markdown** — tables with column alignment, task lists, strikethrough, autolinks
+- **Callouts / admonitions** — `> [!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, `[!CAUTION]`
+- **TeX math** — inline `$E = mc^2$` and display `$$…$$` blocks (Greek letters, fractions, roots, sub/superscripts)
+- **Footnotes**, `==highlights==`, images, horizontal rules, and mermaid placeholder blocks
+- **Keyboard-friendly & accessible** — `Ctrl+B` sidebar, `Ctrl` `±`/`0` zoom, Tab indents in the editor, arrow-key split resizing, visible focus rings, and `prefers-reduced-motion` support
+- **Safe by default** — deleting a document asks for confirmation; documents survive corrupted storage and sync across tabs
+- **First-run markdown guide** — new users start with a complete, editable markdown syntax tutorial
+- **Installable PWA** — web manifest and app icons; add it to your home screen or dock
+
+## Quick start
+
+Use it online at **[withtahmid.github.io/prism](https://withtahmid.github.io/prism/)**, or run it locally:
+
+```bash
+git clone https://github.com/withtahmid/prism.git
+cd prism
+npm install
+npm run dev
+```
+
+Other scripts:
+
+```bash
+npm run build     # type-check + production build
+npm run lint      # oxlint
+npm run preview   # serve the production build
+```
+
+## Tech stack
+
+- [React 19](https://react.dev/) + [TypeScript](https://www.typescriptlang.org/) + [Vite](https://vite.dev/)
+- Custom dependency-free markdown renderer (`src/lib/md-engine.ts`) — no runtime dependencies beyond React
+- Deployed to GitHub Pages via GitHub Actions on every push to `main`
+
+## Configuration
+
+Appearance is configured in-app via the settings (gear) menu and persists per browser:
+
+| Setting | Default | Description |
+|---------|---------|-------------|
+| Accent color | `#FF7369` (Notion Red) | Six schemes: Notion Red, Azure, Jade, Marigold, Iris, Orchid |
+| Reading font | IBM Plex Sans | IBM Plex Sans, Inter, System UI, Georgia, JetBrains Mono |
+| Colorful headings | on | Accent `#` glyphs and graded heading colors |
+| Reading width | `760px` | Preview column width, 560–1040px |
+
+## Deployment
+
+Pushing to `main` triggers `.github/workflows/deploy.yml`, which lints, builds, and publishes `dist/` to GitHub Pages at [withtahmid.github.io/prism](https://withtahmid.github.io/prism/). One-time setup: in the repository settings, set **Pages → Source** to **GitHub Actions**.
+
+## Keywords
+
+markdown editor · online markdown editor · markdown reader · markdown live preview · free markdown editor · markdown viewer · GFM · dark mode markdown · markdown notes · browser markdown editor
+
+---
+
+Made by [withtahmid](https://github.com/withtahmid). Contributions and issues welcome.

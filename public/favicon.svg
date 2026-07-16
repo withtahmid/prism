@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#181e30"/>
+      <stop offset="1" stop-color="#0b0e14"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="26" y1="14" x2="40" y2="46" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#9db4ff" stop-opacity="0.34"/>
+      <stop offset="1" stop-color="#5fd4d0" stop-opacity="0.10"/>
+    </linearGradient>
+    <linearGradient id="edge" x1="20" y1="14" x2="44" y2="46" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#a9bcff"/>
+      <stop offset="1" stop-color="#5fd4d0"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#bg)"/>
+  <rect x="0.75" y="0.75" width="62.5" height="62.5" rx="13.25" fill="none" stroke="#2e3852" stroke-width="1.5" opacity="0.7"/>
+
+  <path d="M7 38.5 L25.5 31.5" stroke="#eef1f9" stroke-width="4.5" stroke-linecap="round" opacity="0.18"/>
+  <path d="M7 38.5 L25.5 31.5" stroke="#eef1f9" stroke-width="2.2" stroke-linecap="round" opacity="0.92"/>
+
+  <g stroke-width="2.7" stroke-linecap="round">
+    <path d="M37.5 29.5 L57 14"   stroke="#b48eff"/>
+    <path d="M37.5 29.5 L57.5 23" stroke="#7c9eff"/>
+    <path d="M37.5 29.5 L58 32"   stroke="#5fd4d0"/>
+    <path d="M37.5 29.5 L57.5 41" stroke="#7fd88f"/>
+    <path d="M37.5 29.5 L57 50"   stroke="#f2a45c"/>
+  </g>
+
+  <path d="M32 11 L46.5 44.5 L17.5 44.5 Z" fill="url(#glass)" stroke="url(#edge)" stroke-width="2.4" stroke-linejoin="round"/>
+</svg>

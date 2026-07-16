@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://withtahmid.github.io/prism/sitemap.xml
