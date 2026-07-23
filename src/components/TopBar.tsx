@@ -83,6 +83,19 @@ const DOWNLOADS: Array<{ kind: DownloadKind; label: string; hint: string; icon: 
     icon: DOC_LINES(['#1c1c1e', '#8a8a86', '#8a8a86']),
     tile: 'icon-pdf-light',
   },
+  {
+    kind: 'backup',
+    label: 'Back up workspace',
+    hint: 'all documents + settings (.json)',
+    icon: (
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4">
+        <rect x="1.5" y="2.5" width="13" height="3.5" rx="1" />
+        <path d="M3 6v6.5A1.5 1.5 0 0 0 4.5 14h7a1.5 1.5 0 0 0 1.5-1.5V6" />
+        <path d="M6.5 9h3" strokeLinecap="round" />
+      </svg>
+    ),
+    tile: 'icon-md',
+  },
 ]
 
 interface TopBarProps {
@@ -162,6 +175,20 @@ export function TopBar({
       <div className="word-count">
         {wordCount} {wordCount === 1 ? 'word' : 'words'}
       </div>
+      <span className="topbar-divider" aria-hidden="true" />
+      <div className="mode-toggle">
+        {MODES.map((m) => (
+          <button
+            key={m.id}
+            type="button"
+            className={'mode-btn' + (mode === m.id ? ' active' : '')}
+            onClick={() => onModeChange(m.id)}
+          >
+            {m.icon}
+            {m.label}
+          </button>
+        ))}
+      </div>
       <div className="zoom-control">
         <button
           type="button"
@@ -193,6 +220,7 @@ export function TopBar({
           <MagnifierIcon plus={true} />
         </button>
       </div>
+      <span className="topbar-divider" aria-hidden="true" />
       <div className="download-wrap" ref={menuRef}>
         <button
           type="button"
@@ -233,19 +261,6 @@ export function TopBar({
             ))}
           </div>
         )}
-      </div>
-      <div className="mode-toggle">
-        {MODES.map((m) => (
-          <button
-            key={m.id}
-            type="button"
-            className={'mode-btn' + (mode === m.id ? ' active' : '')}
-            onClick={() => onModeChange(m.id)}
-          >
-            {m.icon}
-            {m.label}
-          </button>
-        ))}
       </div>
       <SettingsMenu settings={settings} onChange={onSettingsChange} />
     </div>

@@ -21,17 +21,20 @@ Prism is a **free, open-source markdown editor and reader** that runs entirely i
 - **Synced scrolling** — in Split view the preview tracks your position as you scroll the markdown, and vice versa
 - **Zoom** — 50–200% magnification via toolbar buttons, `Ctrl` `+` / `-` / `0`, or `Ctrl` + scroll wheel
 - **Import** — open `.md` files from the sidebar or drag & drop them anywhere in the window
+- **Search** — `Ctrl+K` quick switcher searches titles and content with highlighted snippets
 - **Customizable appearance** — six curated accent schemes (Notion Red by default, plus Azure, Jade, Marigold, Iris, and Orchid — derived from Notion's dark-mode palette, all WCAG AA on the dark background), five common reading fonts (IBM Plex Sans, Inter, System UI, Georgia, JetBrains Mono), a colorful-headings toggle, and adjustable reading width
 - **Export** — download as `.md`, as a dark PDF exactly as rendered, or as a formal black-on-white PDF
+- **Workspace backup & restore** — one click exports every document + settings to a single JSON file; restore it anytime through the Open button (existing documents are always kept)
 - **Heading anchors** — GitHub-style slug ids on every heading, so `[table of contents](#section)` links jump to their section
 - **Syntax highlighting** for JavaScript, TypeScript, Python, HTML, CSS, JSON, Bash, SQL, Rust, and Go
 - **GitHub Flavored Markdown** — tables with column alignment, task lists, strikethrough, autolinks
 - **Callouts / admonitions** — `> [!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, `[!CAUTION]`
 - **TeX math** — inline `$E = mc^2$` and display `$$…$$` blocks (Greek letters, fractions, roots, sub/superscripts)
-- **Footnotes**, `==highlights==`, images, horizontal rules, and mermaid placeholder blocks
-- **Keyboard-friendly & accessible** — `Ctrl+B` sidebar, `Ctrl` `±`/`0` zoom, Tab indents in the editor, arrow-key split resizing, visible focus rings, and `prefers-reduced-motion` support
+- **Mermaid diagrams** — rendered live in the preview and in PDF exports (the library lazy-loads only when a document contains a diagram)
+- **Footnotes**, `==highlights==`, images, and horizontal rules
+- **Keyboard-friendly & accessible** — `Ctrl+B` sidebar, `Ctrl+K` search, `Ctrl` `±`/`0` zoom, Tab indents, Enter auto-continues lists/quotes, `Alt+↑/↓` reorders docs, arrow-key split resizing, visible focus rings, and `prefers-reduced-motion` support
 - **Safe by default** — deleting a document asks for confirmation; documents survive corrupted storage and sync across tabs
-- **First-run markdown guide** — new users start with a complete, editable markdown syntax tutorial
+- **Built-in Markdown Handbook** — a permanent, editable reference document covering every supported feature; it can't be deleted, so help is always one click away
 - **Installable PWA** — web manifest and app icons; add it to your home screen or dock
 
 ## Quick start
@@ -51,12 +54,13 @@ Other scripts:
 npm run build     # type-check + production build
 npm run lint      # oxlint
 npm run preview   # serve the production build
+npm run test:e2e  # browser test suite (needs `npm run preview` running)
 ```
 
 ## Tech stack
 
 - [React 19](https://react.dev/) + [TypeScript](https://www.typescriptlang.org/) + [Vite](https://vite.dev/)
-- Custom dependency-free markdown renderer (`src/lib/md-engine.ts`) — no runtime dependencies beyond React
+- Custom dependency-free markdown renderer (`src/lib/md-engine.ts`); the only runtime dependencies are React and mermaid (lazy-loaded solely for documents with diagrams)
 - Deployed to GitHub Pages via GitHub Actions on every push to `main`
 
 ## Configuration

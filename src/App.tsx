@@ -1,10 +1,16 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { renderMarkdown } from './lib/md-engine'
 import { downloadMarkdown, exportPdf, type DownloadKind } from './lib/export'
+import { downloadBackup, parseBackup, type BackupSettings } from './lib/backup'
+import { uid, sanitizeDocs } from './lib/docs'
 import { DEFAULT_FONT, fontStack, isFontKey } from './lib/fonts'
-import { SAMPLE, SAMPLE_TITLE } from './lib/sample'
+import { GUIDE_ID, SAMPLE, SAMPLE_TITLE } from './lib/sample'
 import { Sidebar } from './components/Sidebar'
 import { TopBar } from './components/TopBar'
+import { ConfirmDialog } from './components/ConfirmDialog'
+import { SearchPalette } from './components/SearchPalette'
+import { handleEditorKeyDown } from './lib/editor-keys'
+import { renderMermaidIn } from './lib/mermaid'
 import type { AppState, Doc, Mode } from './types'
 
 const LS_KEY = 'prism-md.v1'
@@ -31,35 +37,54 @@ function clampZoom(z: number): number {
   return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Math.round(z * 10) / 10))
 }
 
-function uid(): string {
-  return 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8)
-}
-
 function newBlankDoc(): Doc {
   return { id: uid(), title: '', content: '', updated: Date.now() }
 }
 
-function sanitizeDocs(raw: unknown): Doc[] {
-  if (!Array.isArray(raw)) return []
-  return raw
-    .filter((d): d is Record<string, unknown> => !!d && typeof d === 'object')
-    .filter((d) => typeof d.id === 'string' && typeof d.content === 'string')
-    .map((d) => ({
-      id: d.id as string,
-      title: typeof d.title === 'string' ? d.title : '',
-      content: d.content as string,
-      updated: typeof d.updated === 'number' ? d.updated : Date.now(),
-    }))
+// backup settings arrive untrusted — validate each field before applying
+function settingsPatch(s: BackupSettings): Partial<AppState> {
+  const patch: Partial<AppState> = {}
+  if (typeof s.accent === 'string' && /^#[0-9a-fA-F]{6}$/.test(s.accent)) patch.accent = s.accent
+  if (typeof s.colorfulHeadings === 'boolean') patch.colorfulHeadings = s.colorfulHeadings
+  if (typeof s.readingWidth === 'number') patch.readingWidth = clampReadingWidth(s.readingWidth)
+  if (isFontKey(s.font)) patch.font = s.font
+  return patch
+}
+
+function guideDoc(): Doc {
+  return { id: GUIDE_ID, title: SAMPLE_TITLE, content: SAMPLE, updated: Date.now() }
+}
+
+// the handbook is permanent: adopt a legacy copy or append a fresh one if missing
+function ensureGuide(docs: Doc[], activeId: unknown): { docs: Doc[]; activeId: unknown } {
+  if (docs.some((d) => d.id === GUIDE_ID)) return { docs, activeId }
+  const legacy = docs.find((d) => d.content.startsWith('# Welcome to Prism'))
+  if (legacy) {
+    return {
+      docs: docs.map((d) => (d === legacy ? { ...d, id: GUIDE_ID, title: SAMPLE_TITLE } : d)),
+      activeId: activeId === legacy.id ? GUIDE_ID : activeId,
+    }
+  }
+  return { docs: [...docs, guideDoc()], activeId }
+}
+
+// the handbook is pinned to the bottom of the list
+function pinGuideLast(docs: Doc[]): Doc[] {
+  const guide = docs.find((d) => d.id === GUIDE_ID)
+  return guide ? [...docs.filter((d) => d.id !== GUIDE_ID), guide] : docs
 }
 
 function loadState(): AppState {
   try {
     const saved = JSON.parse(localStorage.getItem(LS_KEY) ?? 'null') as Partial<AppState> | null
-    const docs = sanitizeDocs(saved?.docs)
-    if (saved && docs.length) {
+    const sanitized = sanitizeDocs(saved?.docs)
+    if (saved && sanitized.length) {
+      const ensured = ensureGuide(sanitized, saved.activeId)
+      const docs = pinGuideLast(ensured.docs)
+      const activeId = ensured.activeId
       return {
         docs,
-        activeId: docs.some((d) => d.id === saved.activeId) ? (saved.activeId as string) : docs[0].id,
+        activeId: docs.some((d) => d.id === activeId) ? (activeId as string) : docs[0].id,
         mode: saved.mode === 'write' || saved.mode === 'read' ? saved.mode : 'split',
         sidebarOpen: saved.sidebarOpen ?? true,
         splitRatio: clampSplit(typeof saved.splitRatio === 'number' ? saved.splitRatio : 0.5),
@@ -77,8 +102,8 @@ function loadState(): AppState {
     // corrupted storage — fall through to the seed document
   }
   return {
-    docs: [{ id: 'd1', title: SAMPLE_TITLE, content: SAMPLE, updated: Date.now() }],
-    activeId: 'd1',
+    docs: [guideDoc()],
+    activeId: GUIDE_ID,
     mode: 'split',
     sidebarOpen: true,
     splitRatio: 0.5,
@@ -114,6 +139,9 @@ function App() {
       if (e.key.toLowerCase() === 'b') {
         e.preventDefault()
         setState((s) => ({ ...s, sidebarOpen: !s.sidebarOpen }))
+      } else if (e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        setSearchOpen(true)
       } else if (e.key === '=' || e.key === '+') {
         e.preventDefault()
         setState((s) => ({ ...s, zoom: clampZoom(s.zoom + ZOOM_STEP) }))
@@ -130,6 +158,7 @@ function App() {
   }, [])
 
   const [dropping, setDropping] = useState(false)
+  const [searchOpen, setSearchOpen] = useState(false)
 
   useEffect(() => {
     const hasFiles = (e: DragEvent) => Array.from(e.dataTransfer?.types ?? []).includes('Files')
@@ -204,10 +233,26 @@ function App() {
     requestAnimationFrame(() => editorRef.current?.focus())
   }
 
+  const [pendingRestore, setPendingRestore] = useState<{
+    docs: Doc[]
+    settings: BackupSettings
+    filename: string
+  } | null>(null)
+  const [restoreError, setRestoreError] = useState<string | null>(null)
+
   const importFiles = async (files: FileList | File[]) => {
-    const mdFiles = Array.from(files).filter(
+    const list = Array.from(files)
+    const backupFile = list.find((f) => /\.json$/i.test(f.name) || f.type === 'application/json')
+    const mdFiles = list.filter(
       (f) => /\.(md|markdown|mdown|txt)$/i.test(f.name) || f.type === 'text/markdown' || f.type === 'text/plain',
     )
+    if (backupFile) {
+      const parsed = parseBackup(await backupFile.text())
+      const incoming = parsed?.docs.filter((d) => d.id !== GUIDE_ID) ?? []
+      if (!parsed) setRestoreError(`"${backupFile.name}" is not a valid Prism backup file.`)
+      else if (!incoming.length) setRestoreError(`"${backupFile.name}" contains no documents to restore.`)
+      else setPendingRestore({ docs: incoming, settings: parsed.settings, filename: backupFile.name })
+    }
     if (!mdFiles.length) return
     const docs: Doc[] = await Promise.all(
       mdFiles.map(async (f) => ({
@@ -220,7 +265,40 @@ function App() {
     setState((s) => ({ ...s, docs: [...docs, ...s.docs], activeId: docs[0].id, mode: 'split' }))
   }
 
-  const deleteDoc = (id: string) => {
+  const confirmRestore = () => {
+    if (!pendingRestore) return
+    const { docs: incoming, settings } = pendingRestore
+    setPendingRestore(null)
+    setState((s) => {
+      // never overwrite: any id already taken (or repeated in the batch) gets a fresh one
+      const seen = new Set(s.docs.map((d) => d.id))
+      const merged = incoming.map((d) => {
+        const id = seen.has(d.id) ? uid() : d.id
+        seen.add(id)
+        return { ...d, id }
+      })
+      return {
+        ...s,
+        ...settingsPatch(settings),
+        docs: [...merged, ...s.docs],
+        activeId: merged[0].id,
+        mode: 'split',
+      }
+    })
+  }
+
+  const [pendingDelete, setPendingDelete] = useState<Doc | null>(null)
+
+  const requestDelete = (id: string) => {
+    if (id === GUIDE_ID) return // the handbook is permanent
+    const target = docs.find((d) => d.id === id)
+    if (target) setPendingDelete(target)
+  }
+
+  const confirmDelete = () => {
+    if (!pendingDelete) return
+    const id = pendingDelete.id
+    setPendingDelete(null)
     setState((s) => {
       let rest = s.docs.filter((d) => d.id !== id)
       if (!rest.length) rest = [newBlankDoc()]
@@ -289,11 +367,18 @@ function App() {
       downloadMarkdown(doc)
       return
     }
-    exportPdf(doc, kind === 'pdf-themed' ? 'themed' : 'formal', {
+    if (kind === 'backup') {
+      downloadBackup({ docs, accent, colorfulHeadings, readingWidth, font })
+      return
+    }
+    const style = kind === 'pdf-themed' ? 'themed' : 'formal'
+    exportPdf(doc, style, {
       accent,
       colorfulHeadings,
       readingWidth,
       fontStack: fontStack(font),
+      // diagrams render into the print frame before the snapshot; formal gets the neutral theme
+      prepare: (printDoc) => renderMermaidIn(printDoc, style === 'themed' ? 'dark' : 'neutral', mermaidCache.current),
     })
   }
 
@@ -302,6 +387,26 @@ function App() {
 
   const setMode = (m: Mode) => setState((s) => ({ ...s, mode: m }))
   const selectDoc = (id: string) => setState((s) => ({ ...s, activeId: id }))
+
+  const renameDoc = (id: string, title: string) =>
+    setState((s) => ({
+      ...s,
+      docs: s.docs.map((d) => (d.id === id ? { ...d, title, updated: Date.now() } : d)),
+    }))
+
+  // reorder within user docs only; the handbook stays pinned last
+  const reorderDoc = (id: string, toIndex: number) =>
+    setState((s) => {
+      const user = s.docs.filter((d) => d.id !== GUIDE_ID)
+      const from = user.findIndex((d) => d.id === id)
+      if (from < 0) return s
+      const to = Math.max(0, Math.min(user.length - 1, toIndex))
+      if (to === from) return s
+      const next = [...user]
+      const [moved] = next.splice(from, 1)
+      next.splice(to, 0, moved)
+      return { ...s, docs: pinGuideLast([...next, ...s.docs.filter((d) => d.id === GUIDE_ID)]) }
+    })
   const toggleSidebar = () => setState((s) => ({ ...s, sidebarOpen: !s.sidebarOpen }))
   const zoomBy = (delta: number) => setState((s) => ({ ...s, zoom: clampZoom(s.zoom + delta) }))
   const resetZoom = () => setState((s) => ({ ...s, zoom: 1 }))
@@ -315,6 +420,31 @@ function App() {
   const showEditor = mode !== 'read'
   const showPreview = mode !== 'write'
 
+  // swap mermaid placeholders for rendered SVGs. A MutationObserver re-applies them
+  // whenever React refreshes the injected preview HTML (any re-render source):
+  // cached sources apply instantly, new ones render after a short debounce.
+  const mermaidCache = useRef(new Map<string, string>())
+  useEffect(() => {
+    const pane = previewRef.current
+    if (!pane) return
+    let timer = 0
+    const scan = () => {
+      const nodes = Array.from(pane.querySelectorAll<HTMLElement>('[data-mermaid]:not([data-mermaid-done])'))
+      if (!nodes.length) return
+      const allCached = nodes.every((n) => mermaidCache.current.has('dark:' + (n.getAttribute('data-mermaid') ?? '')))
+      window.clearTimeout(timer)
+      timer = window.setTimeout(() => void renderMermaidIn(pane, 'dark', mermaidCache.current), allCached ? 0 : 300)
+    }
+    scan()
+    // rendering marks nodes data-mermaid-done, so observer callbacks settle without looping
+    const observer = new MutationObserver(scan)
+    observer.observe(pane, { childList: true, subtree: true })
+    return () => {
+      observer.disconnect()
+      window.clearTimeout(timer)
+    }
+  }, [mode])
+
   const appStyle = {
     '--accent': accent,
     '--reading-width': `${readingWidth}px`,
@@ -324,6 +454,45 @@ function App() {
 
   return (
     <div className={'app' + (dragging ? ' resizing' : '')} style={appStyle}>
+      {pendingDelete && (
+        <ConfirmDialog
+          title="Delete document"
+          message={`"${pendingDelete.title || 'Untitled'}" will be permanently deleted. This cannot be undone.`}
+          onConfirm={confirmDelete}
+          onCancel={() => setPendingDelete(null)}
+        />
+      )}
+      {pendingRestore && (
+        <ConfirmDialog
+          title="Restore backup"
+          message={`Restore ${pendingRestore.docs.length} document${pendingRestore.docs.length === 1 ? '' : 's'} and settings from "${pendingRestore.filename}"? Your existing documents will be kept.`}
+          confirmLabel="Restore"
+          variant="accent"
+          onConfirm={confirmRestore}
+          onCancel={() => setPendingRestore(null)}
+        />
+      )}
+      {searchOpen && (
+        <SearchPalette
+          docs={docs}
+          onSelect={(id) => {
+            selectDoc(id)
+            setSearchOpen(false)
+          }}
+          onClose={() => setSearchOpen(false)}
+        />
+      )}
+      {restoreError && (
+        <ConfirmDialog
+          title="Restore failed"
+          message={restoreError}
+          confirmLabel="OK"
+          variant="accent"
+          hideCancel
+          onConfirm={() => setRestoreError(null)}
+          onCancel={() => setRestoreError(null)}
+        />
+      )}
       {dropping && (
         <div className="drop-overlay">
           <div className="drop-card">
@@ -337,9 +506,12 @@ function App() {
         activeId={activeId}
         open={sidebarOpen}
         onSelect={selectDoc}
-        onDelete={deleteDoc}
+        onDelete={requestDelete}
         onNew={newDoc}
         onImport={(files) => void importFiles(files)}
+        onSearch={() => setSearchOpen(true)}
+        onRename={renameDoc}
+        onReorder={reorderDoc}
       />
       <div className="main">
         <TopBar
@@ -370,18 +542,7 @@ function App() {
                 value={doc.content}
                 onChange={(e) => updateActive({ content: e.target.value })}
                 onScroll={() => syncScroll('editor')}
-                onKeyDown={(e) => {
-                  // keep Tab as indentation (2 spaces, matching the engine's nesting unit)
-                  if (e.key === 'Tab' && !e.shiftKey) {
-                    e.preventDefault()
-                    // execCommand preserves native undo; fall back where unsupported
-                    if (!document.execCommand('insertText', false, '  ')) {
-                      const el = e.currentTarget
-                      el.setRangeText('  ', el.selectionStart, el.selectionEnd, 'end')
-                      el.dispatchEvent(new Event('input', { bubbles: true }))
-                    }
-                  }
-                }}
+                onKeyDown={handleEditorKeyDown}
                 spellCheck={false}
                 placeholder="# Start writing…"
               />

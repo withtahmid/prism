@@ -61,61 +61,68 @@ export function SettingsMenu({ settings, onChange }: SettingsMenuProps) {
       </button>
       {open && (
         <div className="settings-menu" role="group" aria-label="Appearance settings">
-          <div className="download-menu-title">Appearance</div>
-          <div className="swatch-row" role="radiogroup" aria-label="Accent color">
-            {ACCENTS.map((a) => (
-              <button
-                key={a.c}
-                type="button"
-                className={'swatch' + (settings.accent === a.c ? ' active' : '')}
-                style={{ background: a.c }}
-                title={a.name}
-                aria-label={a.name}
-                role="radio"
-                aria-checked={settings.accent === a.c}
-                onClick={() => onChange({ accent: a.c })}
-              />
-            ))}
-          </div>
-          <label className="settings-row">
-            Colorful headings
-            <input
-              type="checkbox"
-              checked={settings.colorfulHeadings}
-              onChange={(e) => onChange({ colorfulHeadings: e.target.checked })}
-            />
-          </label>
-          <div className="download-menu-title">Reading font</div>
-          <div className="font-list" role="radiogroup" aria-label="Reading font">
-            {FONTS.map((f) => (
-              <button
-                key={f.key}
-                type="button"
-                className={'font-option' + (settings.font === f.key ? ' active' : '')}
-                style={{ fontFamily: f.stack }}
-                role="radio"
-                aria-checked={settings.font === f.key}
-                onClick={() => onChange({ font: f.key })}
-              >
-                {f.name}
-                {settings.font === f.key && <span className="font-check">✓</span>}
-              </button>
-            ))}
-          </div>
-          <div className="settings-row">
-            Reading width
-            <span className="settings-range">
+          <div className="settings-section">
+            <div className="download-menu-title">Color</div>
+            <div className="swatch-row" role="radiogroup" aria-label="Accent color">
+              {ACCENTS.map((a) => (
+                <button
+                  key={a.c}
+                  type="button"
+                  className={'swatch' + (settings.accent === a.c ? ' active' : '')}
+                  style={{ background: a.c }}
+                  title={a.name}
+                  aria-label={a.name}
+                  role="radio"
+                  aria-checked={settings.accent === a.c}
+                  onClick={() => onChange({ accent: a.c })}
+                />
+              ))}
+            </div>
+            <label className="settings-row">
+              Colorful headings
               <input
-                type="range"
-                min={560}
-                max={1040}
-                step={20}
-                value={settings.readingWidth}
-                onChange={(e) => onChange({ readingWidth: Number(e.target.value) })}
-                aria-label="Reading width"
+                type="checkbox"
+                checked={settings.colorfulHeadings}
+                onChange={(e) => onChange({ colorfulHeadings: e.target.checked })}
               />
-              <span className="settings-value">{settings.readingWidth}px</span>
-            </span>
+            </label>
+          </div>
+          <div className="settings-section">
+            <div className="download-menu-title">Typography</div>
+            <div className="font-list" role="radiogroup" aria-label="Reading font">
+              {FONTS.map((f) => (
+                <button
+                  key={f.key}
+                  type="button"
+                  className={'font-option' + (settings.font === f.key ? ' active' : '')}
+                  style={{ fontFamily: f.stack }}
+                  role="radio"
+                  aria-checked={settings.font === f.key}
+                  onClick={() => onChange({ font: f.key })}
+                >
+                  {f.name}
+                  {settings.font === f.key && <span className="font-check">✓</span>}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="settings-section">
+            <div className="download-menu-title">Layout</div>
+            <div className="settings-row">
+              Reading width
+              <span className="settings-range">
+                <input
+                  type="range"
+                  min={560}
+                  max={1040}
+                  step={20}
+                  value={settings.readingWidth}
+                  onChange={(e) => onChange({ readingWidth: Number(e.target.value) })}
+                  aria-label="Reading width"
+                />
+                <span className="settings-value">{settings.readingWidth}px</span>
+              </span>
+            </div>
           </div>
         </div>
       )}

@@ -1,4 +1,6 @@
-export const SAMPLE_TITLE = 'Markdown Guide'
+// the handbook is a permanent, editable reference document with a reserved id
+export const GUIDE_ID = 'guide'
+export const SAMPLE_TITLE = 'Markdown Handbook'
 
 export const SAMPLE = `# Welcome to Prism
 
@@ -7,7 +9,7 @@ export const SAMPLE = `# Welcome to Prism
 > [!TIP]
 > Use the toggle in the top bar to switch views: **Write** is a distraction-free editor, **Split** shows your markdown and its live preview side by side, and **Read** gives you a clean, centered page for reading.
 
-This document is a complete guide to the markdown syntax Prism understands. Keep it around as a reference, edit it to experiment, or delete it and start fresh — you can always create new documents with the **+ New document** button in the sidebar.
+This handbook is a complete guide to the markdown syntax Prism understands, and it lives permanently in your sidebar. Edit it freely to experiment — and create your own documents with the **+ New document** button.
 
 ## The studio at a glance
 
@@ -15,10 +17,12 @@ This document is a complete guide to the markdown syntax Prism understands. Keep
 - **Synced scrolling** — in Split view the preview follows your place as you scroll the markdown, and vice versa
 - **Zoom** — magnify from 50% to 200% with the toolbar buttons, \`Ctrl\` \`+\` / \`Ctrl\` \`-\` / \`Ctrl\` \`0\`, or \`Ctrl\` + scroll wheel
 - **Collapsible sidebar** — press \`Ctrl\` \`B\` or click the panel icon to write distraction-free
-- **Open .md files** — use *Open .md file* in the sidebar, or simply **drag & drop** markdown files anywhere in the window
+- **Search everything** — press \`Ctrl\` \`K\` to find any document by title or content
+- **Organize** — double-click a document in the sidebar to rename it, drag to reorder (or \`Alt\` \`↑\`/\`↓\`)
+- **Open .md files** — use *Open .md / backup* in the sidebar, or simply **drag & drop** markdown files anywhere in the window
 - **Make it yours** — the gear menu offers six accent colors, five reading fonts, a colorful-headings toggle, and an adjustable reading width
-- **Download** — export any document as raw \`.md\`, a dark PDF exactly as rendered, or a formal black-on-white PDF
-- **Editor niceties** — \`Tab\` indents two spaces, every heading gets a linkable anchor, and deleting a document always asks first
+- **Download** — export any document as raw \`.md\` or PDF (dark or formal) — and **back up the whole workspace** as a single JSON file you can restore anytime
+- **Editor niceties** — \`Tab\` indents two spaces, \`Enter\` continues lists and quotes automatically, every heading gets a linkable anchor, and deleting a document always asks first
 - **Private & local** — every document lives in your browser's localStorage; nothing is ever uploaded
 
 ## What is Markdown?
@@ -56,7 +60,7 @@ Bare URLs like https://example.com are linked automatically. You can also link t
 
 ## Lists
 
-Use \`-\`, \`*\`, or \`+\` for bullets and numbers for ordered lists. Indent two spaces to nest:
+Use \`-\`, \`*\`, or \`+\` for bullets and numbers for ordered lists. Indent two spaces to nest — and just press \`Enter\`: Prism continues the list for you (an empty item ends it):
 
 1. First step
 2. Second step
@@ -147,7 +151,7 @@ Pipes make columns; the second row sets alignment with colons (\`:---\` left, \`
 | Task lists | ✓ | see above |
 | Callouts | ✓ | five flavors |
 | Math | ✓ | TeX subset |
-| Mermaid | ◇ | placeholder render |
+| Mermaid | ✓ | rendered live |
 
 ## Math
 
@@ -170,6 +174,8 @@ Three or more dashes on their own line:
 ---
 
 ## Diagrams
+
+Mermaid diagrams render right in the preview (and in PDF exports). The rendering engine loads lazily, only when a document actually contains a diagram:
 
 \`\`\`mermaid
 graph LR

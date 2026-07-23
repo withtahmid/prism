@@ -274,7 +274,8 @@ function headingHtml(level: number, text: string, o: ResolvedOptions): string {
 function codeBlockHtml(code: string, lang: string, o: ResolvedOptions): string {
   const isMermaid = (lang || '').toLowerCase() === 'mermaid'
   if (isMermaid) {
-    return `<div style="margin:18px 0;border:1px dashed #33405c;border-radius:12px;background:repeating-linear-gradient(-45deg,#12151d,#12151d 12px,#141824 12px,#141824 24px);padding:20px 22px"><div style="font-family:${MONO};font-size:11px;letter-spacing:0.14em;color:${o.accent};margin-bottom:12px">◇ MERMAID DIAGRAM · rendered at runtime</div><pre style="margin:0;font-family:${MONO};font-size:13px;line-height:1.7;color:#8b93a7;white-space:pre-wrap">${esc(code)}</pre></div>`
+    // data-mermaid carries the source; a runtime pass swaps this placeholder for the rendered SVG
+    return `<div data-mermaid="${esc(code)}" style="margin:18px 0;border:1px dashed #33405c;border-radius:12px;background:repeating-linear-gradient(-45deg,#12151d,#12151d 12px,#141824 12px,#141824 24px);padding:20px 22px"><div style="font-family:${MONO};font-size:11px;letter-spacing:0.14em;color:${o.accent};margin-bottom:12px">◇ MERMAID DIAGRAM</div><pre style="margin:0;font-family:${MONO};font-size:13px;line-height:1.7;color:#8b93a7;white-space:pre-wrap">${esc(code)}</pre></div>`
   }
   const label = lang
     ? `<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 18px;border-bottom:1px solid #1f2536"><span style="font-family:${MONO};font-size:11px;letter-spacing:0.12em;color:#6b7288;text-transform:uppercase">${esc(lang)}</span><span style="display:flex;gap:6px"><span style="width:9px;height:9px;border-radius:50%;background:#2a3147;display:inline-block"></span><span style="width:9px;height:9px;border-radius:50%;background:#2a3147;display:inline-block"></span><span style="width:9px;height:9px;border-radius:50%;background:${o.accent}66;display:inline-block"></span></span></div>`
