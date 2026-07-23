@@ -1,13 +1,15 @@
 import { renderMarkdown } from './md-engine'
 import type { Doc } from '../types'
 
-export type DownloadKind = 'md' | 'pdf-themed' | 'pdf-formal'
+export type DownloadKind = 'md' | 'pdf-themed' | 'pdf-formal' | 'backup'
 
 export interface ExportOptions {
   accent: string
   colorfulHeadings: boolean
   readingWidth: number
   fontStack: string
+  // async hook run against the print document before the snapshot (e.g. diagram rendering)
+  prepare?: (doc: Document) => Promise<void>
 }
 
 function safeFilename(title: string): string {
@@ -118,7 +120,8 @@ export function exportPdf(doc: Doc, style: 'themed' | 'formal', opts: ExportOpti
   setTimeout(() => iframe.remove(), 120_000)
 
   const fontsReady: Promise<unknown> = idoc.fonts ? idoc.fonts.ready : Promise.resolve()
-  fontsReady.then(() =>
+  const prepared: Promise<unknown> = opts.prepare ? opts.prepare(idoc).catch(() => undefined) : Promise.resolve()
+  Promise.all([fontsReady, prepared]).then(() =>
     // small delay lets layout/images settle before the print snapshot
     setTimeout(() => {
       win.focus()
