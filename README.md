@@ -78,6 +78,10 @@ Appearance is configured in-app via the settings (gear) menu and persists per br
 
 Pushing to `main` triggers `.github/workflows/deploy.yml`, which lints, builds, and publishes `dist/` to GitHub Pages at [withtahmid.github.io/prism](https://withtahmid.github.io/prism/). One-time setup: in the repository settings, set **Pages → Source** to **GitHub Actions**.
 
+## License
+
+[MIT](LICENSE)
+
 ## Keywords
 
 markdown editor · online markdown editor · markdown reader · markdown live preview · free markdown editor · markdown viewer · GFM · dark mode markdown · markdown notes · browser markdown editor

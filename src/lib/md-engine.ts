@@ -158,17 +158,27 @@ function rulesFor(lang?: string): Rule[] {
 
 export function highlight(code: string, lang?: string): string {
   const rules = rulesFor(lang)
+  // each rule's next match at or after the cursor is cached and only re-searched
+  // once the cursor passes it, so every regex scans the code once overall —
+  // without this, large code blocks are re-scanned from every character
+  const next: (RegExpExecArray | null | undefined)[] = new Array(rules.length)
   let out = ''
   let i = 0
   while (i < code.length) {
     let hit: string | null = null
     let color: string | null = null
-    for (const [re, c] of rules) {
-      re.lastIndex = i
-      const m = re.exec(code)
+    for (let r = 0; r < rules.length; r++) {
+      let m = next[r]
+      if (m === undefined || (m && m.index < i)) {
+        const re = rules[r][0]
+        re.lastIndex = i
+        m = re.exec(code)
+        next[r] = m
+      }
       if (m && m.index === i) {
         hit = m[0]
-        color = c
+        color = rules[r][1]
+        next[r] = undefined // consumed — re-search past it on the next lookup
         break
       }
     }
@@ -318,7 +328,12 @@ export function renderMarkdown(src: string, opts?: RenderOptions): string {
   return html
 }
 
-function blocks(lines: string[], o: ResolvedOptions): string {
+// recursion guard: pathological input (thousands of nested `>`s) must degrade to
+// literal text instead of overflowing the call stack — the crash would persist
+// into every reload since the doc is already saved
+const MAX_DEPTH = 32
+
+function blocks(lines: string[], o: ResolvedOptions, depth = 0): string {
   let out = ''
   let i = 0
   const P = 'font-size:15.5px;line-height:1.8;color:#c7cfe2;margin:12px 0;text-wrap:pretty'
@@ -362,7 +377,7 @@ function blocks(lines: string[], o: ResolvedOptions): string {
       out += `<div style="margin:22px 0;padding:20px;text-align:center;font-family:Georgia,serif;font-style:italic;font-size:19px;color:#e2e7f4;background:#10131c;border:1px solid #1f2536;border-radius:12px">${tex(buf.join(' '))}</div>`
       continue
     }
-    if (/^\s*>/.test(line)) {
+    if (depth < MAX_DEPTH && /^\s*>/.test(line)) {
       const buf: string[] = []
       while (i < lines.length && /^\s*>/.test(lines[i])) {
         buf.push(lines[i].replace(/^\s*>\s?/, ''))
@@ -372,9 +387,9 @@ function blocks(lines: string[], o: ResolvedOptions): string {
       if (cm) {
         const t = CALLOUTS[cm[1]]
         const rest = [cm[2], ...buf.slice(1)].filter(Boolean)
-        out += `<div style="margin:18px 0;border:1px solid ${t.c}33;background:${t.c}0f;border-radius:12px;padding:14px 18px"><div style="display:flex;align-items:center;gap:8px;font-weight:600;font-size:13.5px;color:${t.c};margin-bottom:${rest.length ? '6px' : '0'}"><span>${t.icon}</span>${t.label}</div>${rest.length ? `<div style="font-size:14.5px;line-height:1.7;color:#c7cfe2">${blocks(rest, o)}</div>` : ''}</div>`
+        out += `<div style="margin:18px 0;border:1px solid ${t.c}33;background:${t.c}0f;border-radius:12px;padding:14px 18px"><div style="display:flex;align-items:center;gap:8px;font-weight:600;font-size:13.5px;color:${t.c};margin-bottom:${rest.length ? '6px' : '0'}"><span>${t.icon}</span>${t.label}</div>${rest.length ? `<div style="font-size:14.5px;line-height:1.7;color:#c7cfe2">${blocks(rest, o, depth + 1)}</div>` : ''}</div>`
       } else {
-        out += `<blockquote style="margin:18px 0;padding:4px 22px;border-left:3px solid ${o.accent};background:${o.accent}0d;border-radius:0 10px 10px 0;color:#aab3c9;font-style:italic">${blocks(buf, o)}</blockquote>`
+        out += `<blockquote style="margin:18px 0;padding:4px 22px;border-left:3px solid ${o.accent};background:${o.accent}0d;border-radius:0 10px 10px 0;color:#aab3c9;font-style:italic">${blocks(buf, o, depth + 1)}</blockquote>`
       }
       continue
     }
@@ -422,7 +437,7 @@ function listHtml(rawLines: string[], o: ResolvedOptions): string {
   const items: ListItem[] = []
   for (const l of rawLines) {
     const m = l.match(/^(\s*)([-*+]|\d+[.)])\s+(.*)$/)
-    if (m) items.push({ indent: Math.floor(m[1].length / 2), ordered: /\d/.test(m[2]), text: m[3] })
+    if (m) items.push({ indent: Math.min(MAX_DEPTH, Math.floor(m[1].length / 2)), ordered: /\d/.test(m[2]), text: m[3] })
     else if (items.length) items[items.length - 1].text += ' ' + l.trim()
   }
   let idx = 0

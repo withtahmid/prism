@@ -537,6 +537,14 @@ a:hover {
   display: inline-block;
 }
 
+.sidebar-footer.save-failed {
+  color: #f27c7c;
+}
+
+.sidebar-footer.save-failed .saved-dot {
+  background: #f27c7c;
+}
+
 /* ---------- top bar ---------- */
 
 .topbar {

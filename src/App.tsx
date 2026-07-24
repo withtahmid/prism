@@ -74,6 +74,9 @@ function pinGuideLast(docs: Doc[]): Doc[] {
   return guide ? [...docs.filter((d) => d.id !== GUIDE_ID), guide] : docs
 }
 
+// set when saved data existed but couldn't be parsed — App shows a one-time notice
+let corruptRecovery = false
+
 function loadState(): AppState {
   try {
     const saved = JSON.parse(localStorage.getItem(LS_KEY) ?? 'null') as Partial<AppState> | null
@@ -99,7 +102,17 @@ function loadState(): AppState {
       }
     }
   } catch {
-    // corrupted storage — fall through to the seed document
+    // corrupted storage — keep a copy for manual recovery before the seed
+    // document's first save overwrites it, then fall through
+    try {
+      const raw = localStorage.getItem(LS_KEY)
+      if (raw) {
+        localStorage.setItem(LS_KEY + '.corrupt', raw)
+        corruptRecovery = true
+      }
+    } catch {
+      // storage unavailable — nothing to preserve
+    }
   }
   return {
     docs: [guideDoc()],
@@ -115,6 +128,37 @@ function loadState(): AppState {
   }
 }
 
+// timestamp stamped onto each persisted snapshot so merges can tell "created
+// here after that snapshot" apart from "deleted in the other tab"
+function readSavedAt(raw: string | null): number {
+  try {
+    const v = (JSON.parse(raw ?? 'null') as { savedAt?: unknown } | null)?.savedAt
+    return typeof v === 'number' ? v : 0
+  } catch {
+    return 0
+  }
+}
+
+// reconcile another tab's snapshot with ours: per-document newest-wins, so
+// neither tab's edits are lost even with both windows visible. Docs we have
+// that the snapshot lacks survive only if touched after the snapshot was
+// written. Settings/mode follow the other tab only while this tab is hidden.
+function mergeWorkspace(local: AppState, incoming: AppState, incomingSavedAt: number): AppState {
+  const localById = new Map(local.docs.map((d) => [d.id, d]))
+  const docs = incoming.docs.map((d) => {
+    const mine = localById.get(d.id)
+    return mine && mine.updated > d.updated ? mine : d
+  })
+  const incomingIds = new Set(incoming.docs.map((d) => d.id))
+  for (const d of local.docs) {
+    if (!incomingIds.has(d.id) && d.updated > incomingSavedAt) docs.push(d)
+  }
+  const base = document.hidden ? incoming : local
+  const next: AppState = { ...base, docs: pinGuideLast(docs) }
+  if (!next.docs.some((d) => d.id === next.activeId)) next.activeId = next.docs[0].id
+  return next
+}
+
 function App() {
   const [state, setState] = useState<AppState>(loadState)
   const { docs, activeId, mode, sidebarOpen, splitRatio, zoom, accent, colorfulHeadings, readingWidth, font } =
@@ -125,11 +169,16 @@ function App() {
   const scrollSync = useRef<{ source: 'editor' | 'preview' | null; timer: number }>({ source: null, timer: 0 })
   const [dragging, setDragging] = useState(false)
 
+  const [saveFailed, setSaveFailed] = useState(false)
+  const [corruptNotice, setCorruptNotice] = useState(corruptRecovery)
+
   useEffect(() => {
     try {
-      localStorage.setItem(LS_KEY, JSON.stringify(state))
+      localStorage.setItem(LS_KEY, JSON.stringify({ ...state, savedAt: Date.now() }))
+      setSaveFailed(false)
     } catch {
-      // storage full or unavailable — keep working in memory
+      // storage full or unavailable — keep working in memory, but say so
+      setSaveFailed(true)
     }
   }, [state])
 
@@ -187,14 +236,31 @@ function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // adopt changes written by another tab, but only while this tab is hidden
-  // so we never clobber in-progress typing here
+  // reconcile writes from other tabs into ours (per-doc newest-wins) instead
+  // of letting either side clobber the other; identical merges return the same
+  // state reference so tabs settle without echoing writes back and forth
   useEffect(() => {
+    const merge = (raw: string | null) => {
+      const incoming = loadState()
+      const savedAt = readSavedAt(raw)
+      setState((s) => {
+        const next = mergeWorkspace(s, incoming, savedAt)
+        return JSON.stringify(next) === JSON.stringify(s) ? s : next
+      })
+    }
     const onStorage = (e: StorageEvent) => {
-      if (e.key === LS_KEY && document.hidden) setState(loadState())
+      if (e.key === LS_KEY) merge(e.newValue)
+    }
+    // belt-and-braces: re-sync whenever the tab comes back into view
+    const onVisible = () => {
+      if (!document.hidden) merge(localStorage.getItem(LS_KEY))
     }
     window.addEventListener('storage', onStorage)
-    return () => window.removeEventListener('storage', onStorage)
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      window.removeEventListener('storage', onStorage)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
   }, [])
 
   // a fresh document starts reading from the top
@@ -412,10 +478,15 @@ function App() {
   const resetZoom = () => setState((s) => ({ ...s, zoom: 1 }))
 
   const wordCount = (doc.content.trim().match(/\S+/g) || []).length
-  const previewHtml = useMemo(
-    () => renderMarkdown(doc.content, { accent, colorfulHeadings }),
-    [doc.content, accent, colorfulHeadings],
-  )
+  const previewHtml = useMemo(() => {
+    try {
+      return renderMarkdown(doc.content, { accent, colorfulHeadings })
+    } catch {
+      // a renderer bug must never take down the app: the document is already
+      // persisted, so a crash here would also crash every reload
+      return null
+    }
+  }, [doc.content, accent, colorfulHeadings])
 
   const showEditor = mode !== 'read'
   const showPreview = mode !== 'write'
@@ -482,6 +553,17 @@ function App() {
           onClose={() => setSearchOpen(false)}
         />
       )}
+      {corruptNotice && (
+        <ConfirmDialog
+          title="Saved data couldn't be read"
+          message={`Your previously saved workspace couldn't be loaded, so Prism started fresh. The unreadable data was kept under the "${LS_KEY}.corrupt" key in this browser's local storage in case you want to recover it manually.`}
+          confirmLabel="OK"
+          variant="accent"
+          hideCancel
+          onConfirm={() => setCorruptNotice(false)}
+          onCancel={() => setCorruptNotice(false)}
+        />
+      )}
       {restoreError && (
         <ConfirmDialog
           title="Restore failed"
@@ -512,6 +594,7 @@ function App() {
         onSearch={() => setSearchOpen(true)}
         onRename={renameDoc}
         onReorder={reorderDoc}
+        saveFailed={saveFailed}
       />
       <div className="main">
         <TopBar
@@ -570,8 +653,15 @@ function App() {
             <div className="preview-pane" ref={previewRef} onScroll={() => syncScroll('preview')}>
               <div className="preview-inner">
                 {doc.content.trim() ? (
-                  /* engine output is trusted local content authored by the user */
-                  <div key={doc.id} dangerouslySetInnerHTML={{ __html: previewHtml }} />
+                  previewHtml !== null ? (
+                    /* engine output escapes all document content before markup passes */
+                    <div key={doc.id} dangerouslySetInnerHTML={{ __html: previewHtml }} />
+                  ) : (
+                    <div className="preview-empty">
+                      This document couldn't be rendered. Your text is safe — the editor still works, so try
+                      undoing the last change.
+                    </div>
+                  )
                 ) : (
                   <div className="preview-empty">Nothing to preview yet — start writing on the left.</div>
                 )}

@@ -23,6 +23,7 @@ interface SidebarProps {
   onSearch: () => void
   onRename: (id: string, title: string) => void
   onReorder: (id: string, toIndex: number) => void
+  saveFailed: boolean
 }
 
 export function Sidebar({
@@ -36,6 +37,7 @@ export function Sidebar({
   onSearch,
   onRename,
   onReorder,
+  saveFailed,
 }: SidebarProps) {
   const fileRef = useRef<HTMLInputElement>(null)
   const [editingId, setEditingId] = useState<string | null>(null)
@@ -212,9 +214,16 @@ export function Sidebar({
           </svg>
           Open .md / backup
         </button>
-        <div className="sidebar-footer">
+        <div
+          className={'sidebar-footer' + (saveFailed ? ' save-failed' : '')}
+          title={
+            saveFailed
+              ? 'This browser refused to store your changes (storage may be full). Recent edits live in memory only — back up your workspace now to avoid losing them.'
+              : undefined
+          }
+        >
           <span className="saved-dot" />
-          saved locally
+          {saveFailed ? 'not saved — storage full' : 'saved locally'}
         </div>
       </div>
     </div>
