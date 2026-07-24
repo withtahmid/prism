@@ -57,6 +57,15 @@ function span(t: string, c: string): string {
   return `<span style="color:${c}">${t}</span>`
 }
 
+// footnote keys may contain spaces, which are invalid in URL fragments — the
+// same transform must produce both the href and the id or anchors never resolve
+function fnId(id: string): string {
+  return id.replace(/\s+/g, '-')
+}
+
+// reference-style link definitions ([label]: url), collected per render
+let refDefs: Map<string, string>
+
 // ---------- syntax highlighting ----------
 const KW: Record<string, string> = {
   js: 'const let var function return if else for while do switch case break continue new class extends super import export from default async await try catch finally throw typeof instanceof in of this yield static get set delete void null undefined true false',
@@ -227,7 +236,8 @@ function tex(s: string): string {
 // emphasis passes shared by body text and link text (which is stashed before these run)
 function emphasize(s: string, o: ResolvedOptions): string {
   s = s.replace(/\*\*\*([^*]+)\*\*\*/g, '<strong><em>$1</em></strong>')
-  s = s.replace(/\*\*([^*]+)\*\*/g, '<strong style="color:#f0f3fa;font-weight:600">$1</strong>')
+  // bold may contain single *s so the italic pass below can nest inside it
+  s = s.replace(/\*\*((?:[^*]|\*(?!\*))+)\*\*/g, '<strong style="color:#f0f3fa;font-weight:600">$1</strong>')
   s = s.replace(/(^|[^*\w])\*([^*\n]+)\*(?!\*)/g, '$1<em>$2</em>')
   s = s.replace(/(^|[^_\w])_([^_\n]+)_(?!\w)/g, '$1<em>$2</em>')
   s = s.replace(/~~([^~]+)~~/g, '<del style="color:#6b7288">$1</del>')
@@ -247,19 +257,35 @@ function inline(raw: string, o: ResolvedOptions): string {
   s = s.replace(/`([^`\n]+)`/g, (_m, c: string) =>
     put(`<code style="font-family:${MONO};font-size:0.86em;background:rgba(135,131,120,0.15);color:${o.accent};padding:2px 6px;border-radius:4px">${c}</code>`),
   )
-  s = s.replace(/\$([^$\n]+)\$/g, (_m, t: string) =>
+  // Pandoc-style delimiters so dollar amounts ("costs $5 and $10 more") stay
+  // plain text: no whitespace just inside either $, and no digit after the close
+  s = s.replace(/\$((?=\S)[^$\n]*?[^\s$])\$(?!\d)/g, (_m, t: string) =>
     put(`<span style="font-family:Georgia,serif;font-style:italic;color:#d8def0">${tex(t)}</span>`),
   )
-  s = s.replace(/!\[([^\]]*)\]\(([^)\s]+)[^)]*\)/g, (_m, alt: string, src: string) =>
+  // URL patterns allow one level of balanced parens for links like /wiki/Foo_(bar)
+  s = s.replace(/!\[([^\]]*)\]\(((?:[^()\s]|\([^)\s]*\))+)[^)]*\)/g, (_m, alt: string, src: string) =>
     put(`<img src="${safeHref(src)}" alt="${alt}" style="max-width:100%;border-radius:10px;border:1px solid #232733;margin:8px 0"/>`),
   )
   s = s.replace(/\[\^([^\]]+)\]/g, (_m, id: string) =>
-    put(`<sup style="color:${o.accent};font-size:0.75em;font-weight:600"><a href="#fn-${id}" style="color:inherit;text-decoration:none">[${id}]</a></sup>`),
+    put(`<sup style="color:${o.accent};font-size:0.75em;font-weight:600"><a href="#fn-${fnId(id)}" style="color:inherit;text-decoration:none">[${id}]</a></sup>`),
   )
-  s = s.replace(/\[([^\]]+)\]\(([^)\s]+)(?:\s+&quot;[^&]*&quot;)?\)/g, (_m, txt: string, href: string) =>
+  s = s.replace(/\[([^\]]+)\]\(((?:[^()\s]|\([^)\s]*\))+)(?:\s+&quot;[^&]*&quot;)?\)/g, (_m, txt: string, href: string) =>
     put(`<a href="${safeHref(href)}" style="color:${o.accent};text-decoration:none;border-bottom:1px solid ${o.accent}55">${emphasize(txt, o)}</a>`),
   )
-  s = s.replace(/(^|[\s(])((?:https?:\/\/)[^\s<)]+)/g, (_m, p: string, url: string) =>
+  // reference-style links/images: ![alt][ref], [text][ref], [text][] and
+  // shortcut [ref] — resolved against definitions collected in renderMarkdown;
+  // undefined references stay literal text
+  s = s.replace(/!\[([^\]]*)\]\[([^\]]*)\]/g, (m, alt: string, ref: string) => {
+    const url = refDefs.get((ref || alt).toLowerCase())
+    if (url === undefined) return m
+    return put(`<img src="${safeHref(esc(url))}" alt="${alt}" style="max-width:100%;border-radius:10px;border:1px solid #232733;margin:8px 0"/>`)
+  })
+  s = s.replace(/\[([^\]]+)\](?:\[([^\]]*)\])?(?!\()/g, (m, txt: string, ref: string | undefined) => {
+    const url = refDefs.get((ref || txt).toLowerCase())
+    if (url === undefined) return m
+    return put(`<a href="${safeHref(esc(url))}" style="color:${o.accent};text-decoration:none;border-bottom:1px solid ${o.accent}55">${emphasize(txt, o)}</a>`)
+  })
+  s = s.replace(/(^|[\s(])((?:https?:\/\/)(?:[^\s<()]|\([^\s<()]*\))+)/g, (_m, p: string, url: string) =>
     p + put(`<a href="${url}" style="color:${o.accent};text-decoration:none;border-bottom:1px solid ${o.accent}55">${url}</a>`),
   )
   s = emphasize(s, o)
@@ -307,6 +333,7 @@ function tableHtml(rows: string[][], aligns: string[], o: ResolvedOptions): stri
 export function renderMarkdown(src: string, opts?: RenderOptions): string {
   const o: ResolvedOptions = { accent: '#7c9eff', colorfulHeadings: true, ...opts }
   usedSlugs = new Map()
+  refDefs = new Map()
   const footnotes: Record<string, string> = {}
   const lines = src
     .replace(/\r\n?/g, '\n')
@@ -318,12 +345,18 @@ export function renderMarkdown(src: string, opts?: RenderOptions): string {
         footnotes[esc(m[1])] = m[2]
         return false
       }
+      // link definition: keys escaped+lowercased to match inline()'s post-esc lookups
+      const ref = l.match(/^\s{0,3}\[([^\]]+)\]:\s*(\S+)(?:\s+(?:"[^"]*"|'[^']*'|\([^)]*\)))?\s*$/)
+      if (ref && ref[1][0] !== '^') {
+        refDefs.set(esc(ref[1]).toLowerCase(), ref[2])
+        return false
+      }
       return true
     })
   let html = blocks(lines, o)
   const fnKeys = Object.keys(footnotes)
   if (fnKeys.length) {
-    html += `<div style="margin-top:36px;padding-top:16px;border-top:1px solid #222839">${fnKeys.map((k) => `<div id="fn-${k}" style="font-size:13px;color:#8b93a7;margin:6px 0;line-height:1.6"><span style="color:${o.accent};font-family:${MONO};margin-right:8px">[${k}]</span>${inline(footnotes[k], o)}</div>`).join('')}</div>`
+    html += `<div style="margin-top:36px;padding-top:16px;border-top:1px solid #222839">${fnKeys.map((k) => `<div id="fn-${fnId(k)}" style="font-size:13px;color:#8b93a7;margin:6px 0;line-height:1.6"><span style="color:${o.accent};font-family:${MONO};margin-right:8px">[${k}]</span>${inline(footnotes[k], o)}</div>`).join('')}</div>`
   }
   return html
 }
@@ -404,7 +437,14 @@ function blocks(lines: string[], o: ResolvedOptions, depth = 0): string {
     }
     if (/^\s*\|.*\|\s*$/.test(line) && i + 1 < lines.length && /^\s*\|[\s:|-]+\|\s*$/.test(lines[i + 1])) {
       const rows: string[][] = []
-      const parseRow = (l: string) => l.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim())
+      // \| is an escaped pipe inside a cell, not a column separator
+      const parseRow = (l: string) =>
+        l
+          .trim()
+          .replace(/^\|/, '')
+          .replace(/(?<!\\)\|$/, '')
+          .split(/(?<!\\)\|/)
+          .map((c) => c.trim().replace(/\\\|/g, '|'))
       const header = parseRow(line)
       const aligns = parseRow(lines[i + 1]).map((c) => (/^:-+:$/.test(c) ? 'center' : /-+:$/.test(c) ? 'right' : 'left'))
       rows.push(header)
@@ -416,13 +456,32 @@ function blocks(lines: string[], o: ResolvedOptions, depth = 0): string {
       out += tableHtml(rows, aligns, o)
       continue
     }
+    // setext heading: a single text line underlined with = (h1) or - (h2)
+    if (i + 1 < lines.length && /^\s{0,3}(?:=+|-+)\s*$/.test(lines[i + 1])) {
+      out += headingHtml(lines[i + 1].trim().startsWith('=') ? 1 : 2, line.trim(), o)
+      i += 2
+      continue
+    }
     const buf = [line]
     i++
     while (i < lines.length && lines[i].trim() && !/^(#{1,6}\s|```|\s*>|\s*(?:[-*+]|\d+[.)])\s|\s*\|.*\||\$\$|\s*(?:-{3,}|\*{3,}|_{3,})\s*$)/.test(lines[i])) {
       buf.push(lines[i])
       i++
     }
-    out += `<p style="${P}">${inline(buf.join(' '), o)}</p>`
+    // a line ending in two+ spaces or a backslash is a hard break; each segment
+    // is rendered separately so the break lands between them
+    const parts: string[][] = [[]]
+    for (const l of buf) {
+      const br = /(?:[ \t]{2,}|\\)$/.test(l)
+      parts[parts.length - 1].push(br ? l.replace(/(?:[ \t]{2,}|\\)$/, '') : l)
+      if (br) parts.push([])
+    }
+    const body = parts
+      .map((p) => p.join(' '))
+      .filter((t) => t.trim())
+      .map((t) => inline(t, o))
+      .join('<br/>')
+    out += `<p style="${P}">${body}</p>`
   }
   return out
 }
@@ -430,6 +489,7 @@ function blocks(lines: string[], o: ResolvedOptions, depth = 0): string {
 interface ListItem {
   indent: number
   ordered: boolean
+  num?: number
   text: string
 }
 
@@ -437,7 +497,13 @@ function listHtml(rawLines: string[], o: ResolvedOptions): string {
   const items: ListItem[] = []
   for (const l of rawLines) {
     const m = l.match(/^(\s*)([-*+]|\d+[.)])\s+(.*)$/)
-    if (m) items.push({ indent: Math.min(MAX_DEPTH, Math.floor(m[1].length / 2)), ordered: /\d/.test(m[2]), text: m[3] })
+    if (m)
+      items.push({
+        indent: Math.min(MAX_DEPTH, Math.floor(m[1].length / 2)),
+        ordered: /\d/.test(m[2]),
+        num: /\d/.test(m[2]) ? parseInt(m[2], 10) : undefined,
+        text: m[3],
+      })
     else if (items.length) items[items.length - 1].text += ' ' + l.trim()
   }
   let idx = 0
@@ -445,6 +511,7 @@ function listHtml(rawLines: string[], o: ResolvedOptions): string {
   function build(depth: number): string {
     let html = ''
     let ordered: boolean | null = null
+    let start = 1 // ordered lists number from their first item's written value
     let group: string[] = []
     const flush = () => {
       if (!group.length) return
@@ -474,7 +541,8 @@ function listHtml(rawLines: string[], o: ResolvedOptions): string {
           ? `<span style="color:#7b849c;text-decoration:line-through;text-decoration-color:#3a445e">${inline(text, o)}</span>`
           : inline(text, o)
       } else if (it.ordered) {
-        const n = group.filter((g) => g).length + 1
+        if (!group.length) start = it.num ?? 1
+        const n = start + group.length
         marker = `<span style="color:${o.accent};font-family:${MONO};font-size:12.5px;flex:none;min-width:20px;margin-top:3px;font-weight:600">${n}.</span>`
         text = inline(text, o)
       } else {

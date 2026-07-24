@@ -42,7 +42,7 @@ class AppErrorBoundary extends Component<{ children: ReactNode }, { failed: bool
   }
 }
 
-createRoot(document.getElementById('root')!).render(
+createRoot(document.getElementById('app-root')!).render(
   <StrictMode>
     <AppErrorBoundary>
       <App />
