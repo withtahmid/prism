@@ -60,11 +60,29 @@ a:hover {
 }
 
 .app {
+  /* drawers and their scrim start below the bar so its controls stay usable */
+  --topbar-h: 52px;
   height: 100vh;
+  /* dvh tracks the shrinking viewport when mobile browser chrome slides away */
+  height: 100dvh;
   display: flex;
   background: #0e1015;
   color: #c7cfe2;
   overflow: hidden;
+  /* anchors the drawer panels on narrow screens */
+  position: relative;
+}
+
+/* tap-to-dismiss backing for the drawers; only ever visible at drawer widths */
+.drawer-scrim {
+  display: none;
+  position: absolute;
+  inset: var(--topbar-h) 0 0;
+  z-index: 55;
+  background: #05070ba6;
+  border: none;
+  padding: 0;
+  cursor: pointer;
 }
 
 .main {
@@ -459,7 +477,7 @@ a:hover {
   font-weight: 600;
 }
 
-.doc-delete {
+.doc-action {
   color: #4a5266;
   font-size: 14px;
   line-height: 1;
@@ -472,15 +490,24 @@ a:hover {
   opacity: 0;
   transition: opacity 0.12s ease, background 0.12s ease, color 0.12s ease !important;
 }
-.doc-delete:focus-visible {
+.doc-action:focus-visible {
   opacity: 1;
 }
-.doc-item:hover .doc-delete {
+.doc-item:hover .doc-action {
   opacity: 1;
 }
 .doc-delete:hover {
   color: #f27c7c;
   background: #f27c7c1a;
+}
+.doc-dup {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 4px;
+}
+.doc-dup:hover {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
 }
 
 .doc-item.drop-before {
@@ -548,7 +575,7 @@ a:hover {
 /* ---------- top bar ---------- */
 
 .topbar {
-  height: 52px;
+  height: var(--topbar-h);
   flex: none;
   border-bottom: 1px solid #1b2130;
   display: flex;
@@ -576,7 +603,7 @@ a:hover {
 .sidebar-toggle,
 .icon-btn,
 .zoom-btn,
-.doc-delete,
+.doc-action,
 .mode-btn,
 .download-item,
 .font-option,
@@ -632,9 +659,15 @@ a:hover {
 }
 
 .word-count {
+  flex: none;
+  white-space: nowrap;
   font-family: 'JetBrains Mono', monospace;
   font-size: 11px;
   color: #8b93a7;
+}
+
+.read-time {
+  color: #5b6478;
 }
 
 .topbar-divider {
@@ -745,6 +778,11 @@ a:hover {
   background: color-mix(in srgb, var(--accent) 15%, transparent);
   border: 1px solid color-mix(in srgb, var(--accent) 32%, transparent);
   color: var(--accent);
+}
+.download-icon.icon-html {
+  background: #12151e;
+  border: 1px solid #2a3147;
+  color: #8b9dff;
 }
 .download-icon.icon-pdf-dark {
   background: #0b0e14;
@@ -908,6 +946,8 @@ a:hover {
   display: flex;
   min-width: 0;
   background: #0b0d12;
+  /* anchors the find bar */
+  position: relative;
 }
 .editor-pane.split {
   flex: none;
@@ -978,6 +1018,259 @@ a:hover {
   padding: 36px 44px 80px;
   zoom: var(--zoom, 1);
   font-family: var(--reading-font, 'IBM Plex Sans', sans-serif);
+}
+
+/* ---------- outline panel ---------- */
+
+.outline {
+  flex: none;
+  width: 232px;
+  border-left: 1px solid #1b2130;
+  background: #0b0d12;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.outline-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 10px 10px 16px;
+  border-bottom: 1px solid #161b28;
+}
+
+.outline-title {
+  font-size: 10.5px;
+  font-family: 'JetBrains Mono', monospace;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #5b6478;
+  flex: 1;
+}
+
+.outline-count {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: #4a5266;
+  background: #12151e;
+  border-radius: 20px;
+  padding: 2px 7px;
+}
+
+.outline-close {
+  border: none;
+  background: transparent;
+  color: #4a5266;
+  font-size: 15px;
+  line-height: 1;
+  padding: 1px 5px;
+  border-radius: 5px;
+  cursor: pointer;
+  transition: color 0.12s ease, background 0.12s ease;
+}
+.outline-close:hover {
+  color: #c7cfe2;
+  background: #12151e;
+}
+
+.outline-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 6px 8px 20px 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.outline-item {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  width: 100%;
+  text-align: left;
+  border: none;
+  background: transparent;
+  color: #8b93a7;
+  font-family: inherit;
+  font-size: 12.5px;
+  padding: 5px 10px 5px 12px;
+  border-radius: 0 7px 7px 0;
+  cursor: pointer;
+  border-left: 2px solid transparent;
+  transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+.outline-item:hover {
+  background: #ffffff08;
+  color: #eef1f9;
+}
+.outline-item.active {
+  color: #eef1f9;
+  border-left-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+}
+
+.outline-level {
+  flex: none;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  color: #3f4759;
+  letter-spacing: 0.04em;
+}
+.outline-item.active .outline-level {
+  color: var(--accent);
+}
+
+.outline-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.outline-empty {
+  padding: 18px 16px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: #4a5266;
+}
+
+/* ---------- find bar ---------- */
+
+.findbar {
+  position: absolute;
+  top: 10px;
+  right: 18px;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 10px;
+  border: 1px solid #232838;
+  background: #12151ef2;
+  box-shadow: 0 12px 30px #00000059;
+  backdrop-filter: blur(6px);
+}
+
+.findbar-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.find-input {
+  width: 168px;
+  background: #0b0d12;
+  border: 1px solid #232838;
+  border-radius: 6px;
+  outline: none;
+  color: #eef1f9;
+  font-family: inherit;
+  font-size: 12.5px;
+  padding: 5px 8px;
+  caret-color: var(--accent);
+}
+.find-input:focus {
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+}
+.find-input::placeholder {
+  color: #4a5266;
+}
+
+.find-count {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10.5px;
+  color: #5b6478;
+  min-width: 40px;
+  text-align: center;
+}
+.find-count.none {
+  color: #f27c7c;
+}
+
+.find-btn,
+.find-toggle {
+  flex: none;
+  min-width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: #8b93a7;
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  padding: 0 4px;
+  transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+.find-btn.wide {
+  padding: 0 9px;
+  font-size: 11.5px;
+}
+.find-btn:hover:not(:disabled),
+.find-toggle:hover {
+  background: #1b2130;
+  color: #eef1f9;
+}
+.find-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.find-case {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+}
+.find-btn.active {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.find-toggle-spacer {
+  flex: none;
+  width: 24px;
+}
+
+/* clickable task checkboxes in the preview */
+.preview-pane .task-check:hover {
+  border-color: var(--accent) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.preview-pane .task-check:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* copy button on rendered code blocks (base look is inline from the engine) */
+.preview-pane .code-copy {
+  transition: color 0.12s ease, border-color 0.12s ease, opacity 0.12s ease;
+}
+.preview-pane .code-copy:hover {
+  color: #c7cfe2;
+  border-color: #3a445e;
+}
+.preview-pane .code-copy[data-copied] {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+/* blocks without a language header get a floating button, shown on hover/focus */
+.preview-pane .code-copy-float {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  opacity: 0;
+  background: #0b0e14;
+}
+.preview-pane [data-code-block]:hover .code-copy-float,
+.preview-pane .code-copy-float:focus-visible,
+.preview-pane .code-copy-float[data-copied] {
+  opacity: 1;
 }
 
 
@@ -1067,10 +1360,33 @@ a:hover {
 
 /* ---------- touch & narrow screens ---------- */
 
-/* no hover on touch devices — keep the delete affordance visible */
+/* no hover on touch devices — keep hover-revealed affordances visible */
 @media (hover: none) {
-  .doc-delete {
+  .doc-action,
+  .preview-pane .code-copy-float {
     opacity: 1;
+  }
+}
+
+@media (max-width: 1180px) {
+  .read-time {
+    display: none;
+  }
+}
+
+/* the dividers are decorative: dropping them (and their gaps) keeps the real
+   controls on screen well before the bar would start clipping */
+@media (max-width: 1120px) {
+  .topbar-divider {
+    display: none;
+  }
+}
+
+/* below this the bar would start clipping: the mode buttons keep their icons
+   (and their tooltips/labels for assistive tech) but drop the visible words */
+@media (max-width: 1040px) {
+  .mode-label {
+    display: none;
   }
 }
 
@@ -1078,12 +1394,34 @@ a:hover {
   .word-count {
     display: none;
   }
+  .outline {
+    width: 196px;
+  }
 }
 
+/* Below this a third docked column would crush the panes, so the side panels
+   float over the content as dismissable drawers instead of taking layout width. */
 @media (max-width: 780px) {
-  .zoom-control,
-  .topbar-divider {
+  .zoom-control {
     display: none;
+  }
+  .sidebar,
+  .outline {
+    position: absolute;
+    top: var(--topbar-h);
+    bottom: 0;
+    z-index: 60;
+    box-shadow: 0 0 40px #00000073;
+  }
+  .sidebar {
+    left: 0;
+  }
+  .outline {
+    right: 0;
+    width: 232px;
+  }
+  .drawer-scrim {
+    display: block;
   }
 }
 
@@ -1095,6 +1433,50 @@ a:hover {
   .topbar {
     gap: 10px;
     padding: 0 12px;
+  }
+  /* side-by-side panes stop being readable here; stack them instead, which keeps
+     both full width. The divider is drag-only in the horizontal direction, so it
+     goes away and the split is fixed at half. */
+  .content {
+    flex-direction: column;
+  }
+  .editor-pane.split {
+    width: 100% !important;
+    height: 50%;
+  }
+  .splitter {
+    display: none;
+  }
+  .preview-pane {
+    border-top: 1px solid #1b2130;
+  }
+  /* the bar spans the pane rather than sticking out past its left edge */
+  .findbar {
+    left: 8px;
+    right: 8px;
+  }
+  .find-input {
+    width: auto;
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+/* Keep every control reachable: the brand mark and the title's breathing room go
+   before any button does. */
+@media (max-width: 560px) {
+  .topbar {
+    gap: 8px;
+    padding: 0 10px;
+  }
+  .topbar-brand {
+    display: none;
+  }
+  .mode-btn {
+    padding: 5px 9px;
+  }
+  .title-input {
+    min-width: 56px;
   }
 }
 
@@ -1110,7 +1492,10 @@ a:hover {
   .sidebar,
   .topbar,
   .editor-pane,
-  .splitter {
+  .outline,
+  .findbar,
+  .splitter,
+  .preview-pane .code-copy {
     display: none !important;
   }
   .app,

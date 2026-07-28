@@ -22,17 +22,22 @@ Prism is a **free, open-source markdown editor and reader** that runs entirely i
 - **Zoom** — 50–200% magnification via toolbar buttons, `Ctrl` `+` / `-` / `0`, or `Ctrl` + scroll wheel
 - **Import** — open `.md` files from the sidebar or drag & drop them anywhere in the window
 - **Search** — `Ctrl+K` quick switcher searches titles and content with highlighted snippets
+- **Find & replace** — `Ctrl+F` searches the current document with match counts, `Enter`/`Shift+Enter` stepping, optional case matching, and replace / replace-all (in Read mode the browser's own find takes over the rendered page)
+- **Document outline** — `Ctrl+Shift+O` docks a heading list that highlights your position as you scroll and jumps both panes when clicked
+- **Interactive task lists** — click a `- [ ]` checkbox in the preview to tick it; the markdown source updates
+- **Duplicate documents** — copy any document (including the handbook) straight from the sidebar
 - **Customizable appearance** — six curated accent schemes (Notion Red by default, plus Azure, Jade, Marigold, Iris, and Orchid — derived from Notion's dark-mode palette, all WCAG AA on the dark background), five common reading fonts (IBM Plex Sans, Inter, System UI, Georgia, JetBrains Mono), a colorful-headings toggle, and adjustable reading width
-- **Export** — download as `.md`, as a dark PDF exactly as rendered, or as a formal black-on-white PDF
+- **Export** — download as `.md`, as a single styled `.html` page (styles inlined, diagrams baked in as SVG), as a dark PDF exactly as rendered, or as a formal black-on-white PDF
 - **Workspace backup & restore** — one click exports every document + settings to a single JSON file; restore it anytime through the Open button (existing documents are always kept)
 - **Heading anchors** — GitHub-style slug ids on every heading, so `[table of contents](#section)` links jump to their section
-- **Syntax highlighting** for JavaScript, TypeScript, Python, HTML, CSS, JSON, Bash, SQL, Rust, and Go
+- **Syntax highlighting for 40+ languages** — JavaScript/TypeScript, Python, C, C++, C#, Java, Kotlin, Swift, Scala, Dart, Objective-C, Go, Rust, Zig, Ruby, PHP, Perl, Lua, R, MATLAB, Elixir, Haskell, Clojure/Lisp, Solidity, assembly, SQL, HTML/XML (plus Vue, Svelte, Jinja, ERB), CSS/SCSS/Less, JSON/JSONC, YAML, TOML/INI, Bash/Zsh/Fish, PowerShell, Batch, Dockerfile, Makefile, Terraform/HCL, GraphQL, Protobuf, diffs & patches, and markdown itself — with the aliases you'd expect (`yml`, `c++`, `cs`, `rb`, `kt`, `tf`, `ps1`, `sh`, `py`…). Use `text` for no highlighting at all
+- **One-click code copy** — every code block in the preview has a Copy button (in the header, or floating on hover for plain blocks)
 - **GitHub Flavored Markdown** — tables with column alignment, task lists, strikethrough, autolinks
 - **Callouts / admonitions** — `> [!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, `[!CAUTION]`
 - **TeX math** — inline `$E = mc^2$` and display `$$…$$` blocks (Greek letters, fractions, roots, sub/superscripts)
 - **Mermaid diagrams** — rendered live in the preview and in PDF exports (the library lazy-loads only when a document contains a diagram)
 - **Footnotes**, `==highlights==`, images, and horizontal rules
-- **Keyboard-friendly & accessible** — `Ctrl+B` sidebar, `Ctrl+K` search, `Ctrl` `±`/`0` zoom, Tab indents, Enter auto-continues lists/quotes, `Alt+↑/↓` reorders docs, arrow-key split resizing, visible focus rings, and `prefers-reduced-motion` support
+- **Keyboard-friendly & accessible** — `Ctrl+B` sidebar, `Ctrl+K` search, `Ctrl+F` find, `Ctrl+Shift+O` outline, `Ctrl` `±`/`0` zoom, `Tab`/`Shift+Tab` indent & outdent (whole selections too), `Ctrl+B`/`Ctrl+I`/`Ctrl+E` wrap the selection in bold/italic/code, Enter auto-continues lists/quotes, `Alt+↑/↓` reorders docs, arrow-key split resizing, visible focus rings, and `prefers-reduced-motion` support
 - **Safe by default** — deleting a document asks for confirmation; documents survive corrupted storage and sync across tabs
 - **Built-in Markdown Handbook** — a permanent, editable reference document covering every supported feature; it can't be deleted, so help is always one click away
 - **Installable PWA** — web manifest and app icons; add it to your home screen or dock

@@ -18,6 +18,7 @@ interface SidebarProps {
   open: boolean
   onSelect: (id: string) => void
   onDelete: (id: string) => void
+  onDuplicate: (id: string) => void
   onNew: () => void
   onImport: (files: FileList) => void
   onSearch: () => void
@@ -32,6 +33,7 @@ export function Sidebar({
   open,
   onSelect,
   onDelete,
+  onDuplicate,
   onNew,
   onImport,
   onSearch,
@@ -184,10 +186,25 @@ export function Sidebar({
                       {d.title || 'Untitled'}
                     </span>
                   )}
+                  <button
+                    type="button"
+                    className="doc-action doc-dup"
+                    title={isGuide ? 'Make an editable copy' : 'Duplicate document'}
+                    aria-label={`Duplicate ${d.title || 'Untitled'}`}
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      onDuplicate(d.id)
+                    }}
+                  >
+                    <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
+                      <rect x="5.5" y="5.5" width="8" height="8" rx="1.5" />
+                      <path d="M10.5 5.5v-1a1.5 1.5 0 0 0-1.5-1.5H4a1.5 1.5 0 0 0-1.5 1.5v5A1.5 1.5 0 0 0 4 11h1.5" />
+                    </svg>
+                  </button>
                   {!isGuide && (
                     <button
                       type="button"
-                      className="doc-delete"
+                      className="doc-action doc-delete"
                       title="Delete document"
                       aria-label={`Delete ${d.title || 'Untitled'}`}
                       onClick={(e) => {

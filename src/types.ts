@@ -12,6 +12,7 @@ export interface AppState {
   activeId: string
   mode: Mode
   sidebarOpen: boolean
+  outlineOpen: boolean
   splitRatio: number
   zoom: number
   accent: string

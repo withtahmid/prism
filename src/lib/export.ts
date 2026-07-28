@@ -1,7 +1,7 @@
 import { renderMarkdown } from './md-engine'
 import type { Doc } from '../types'
 
-export type DownloadKind = 'md' | 'pdf-themed' | 'pdf-formal' | 'backup'
+export type DownloadKind = 'md' | 'html' | 'pdf-themed' | 'pdf-formal' | 'backup'
 
 export interface ExportOptions {
   accent: string
@@ -24,17 +24,27 @@ function escapeHtml(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 }
 
-export function downloadMarkdown(doc: Doc): void {
-  const blob = new Blob([doc.content], { type: 'text/markdown;charset=utf-8' })
+function downloadBlob(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
-  a.download = safeFilename(doc.title) + '.md'
+  a.download = filename
   document.body.appendChild(a)
   a.click()
   a.remove()
   URL.revokeObjectURL(url)
 }
+
+export function downloadMarkdown(doc: Doc): void {
+  downloadBlob(new Blob([doc.content], { type: 'text/markdown;charset=utf-8' }), safeFilename(doc.title) + '.md')
+}
+
+// diagrams are injected as raw SVG; these rules live in the app stylesheet, so
+// exported pages need their own copy
+const MERMAID_CSS = `
+.mermaid-svg { display: flex; justify-content: center; padding: 12px 0; }
+.mermaid-svg svg { max-width: 100%; height: auto; }
+`
 
 // Dark theme, exactly as the preview renders it. Full-bleed pages.
 function themedCss(readingWidth: number, fontStack: string): string {
@@ -46,7 +56,7 @@ body { font-family: ${fontStack}; color: #c7cfe2; }
 main { max-width: ${readingWidth}px; margin: 0 auto; padding: 15mm 12mm 18mm; }
 pre, table, blockquote, img { break-inside: avoid; }
 h1, h2, h3, h4, h5, h6 { break-after: avoid; }
-`
+${MERMAID_CSS}`
 }
 
 // Formal black-on-white document style: serif body, plain code, grayscale chrome.
@@ -80,13 +90,59 @@ th { background: #f0f0ed !important; text-transform: none !important; letter-spa
 td { font-size: 11pt !important; }
 hr { background: #c9c9c9 !important; }
 img { max-width: 100% !important; }
+/* the blanket color rule above would print an unticked box as a tick */
+[data-task-done] { border: 1pt solid #8a8a86 !important; border-radius: 2pt !important; }
+[data-task-done='0'] { color: transparent !important; }
+[data-task-done='1'] { color: #1c1c1e !important; font-weight: 700 !important; }
 pre, table, blockquote, img { break-inside: avoid; }
 h1, h2, h3, h4, h5, h6 { break-after: avoid; }
-`
+${MERMAID_CSS}`
 }
 
 const FONTS_LINK =
   '<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">'
+
+// A single .html file: same markup as the preview, styles inlined and diagrams
+// baked in as SVG. Web fonts and remote images still load from the network when
+// available, and fall back cleanly when they don't.
+export async function exportHtml(doc: Doc, opts: ExportOptions): Promise<void> {
+  const title = doc.title || 'Untitled'
+  const body = renderMarkdown(doc.content, { accent: opts.accent, colorfulHeadings: opts.colorfulHeadings })
+  const css =
+    themedCss(opts.readingWidth, opts.fontStack) +
+    `
+main { padding: 44px 26px 90px; }
+@media (max-width: 640px) { main { padding: 28px 18px 60px; } }
+`
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapeHtml(
+    title,
+  )}</title>${FONTS_LINK}<style>${css}</style></head><body><main>${body}</main></body></html>`
+
+  const iframe = document.createElement('iframe')
+  iframe.setAttribute('data-export-frame', 'html')
+  iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden'
+  document.body.appendChild(iframe)
+  try {
+    const idoc = iframe.contentDocument
+    if (!idoc) return
+    idoc.open()
+    idoc.write(html)
+    idoc.close()
+    // Render any diagrams into the staged document before serializing. A diagram
+    // that never settles must not swallow the export, so the wait is bounded and
+    // whatever rendered by then is what gets saved.
+    if (opts.prepare) {
+      await Promise.race([
+        opts.prepare(idoc).catch(() => undefined),
+        new Promise((resolve) => setTimeout(resolve, 15_000)),
+      ])
+    }
+    const out = '<!doctype html>\n' + idoc.documentElement.outerHTML
+    downloadBlob(new Blob([out], { type: 'text/html;charset=utf-8' }), safeFilename(title) + '.html')
+  } finally {
+    iframe.remove()
+  }
+}
 
 export function exportPdf(doc: Doc, style: 'themed' | 'formal', opts: ExportOptions): void {
   const title = doc.title || 'Untitled'
