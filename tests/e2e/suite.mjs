@@ -47,7 +47,7 @@ check('open .md/backup sits at sidebar bottom', await page.evaluate(() => {
   const list = document.querySelector('.doc-list').getBoundingClientRect()
   return open.top > list.top
 }))
-check('topbar has two group dividers', await page.$$eval('.topbar-divider', (els) => els.length === 2))
+check('topbar has three group dividers', await page.$$eval('.topbar-divider', (els) => els.length === 3))
 check('topbar order: mode → zoom → download → settings', await page.evaluate(() => {
   const x = (sel) => document.querySelector(sel).getBoundingClientRect().x
   return x('.mode-toggle') < x('.zoom-control') && x('.zoom-control') < x('.download-btn') && x('.download-btn') < x('button[aria-label="Settings"]')

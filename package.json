@@ -12,7 +12,7 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test:e2e": "node tests/e2e/suite.mjs && node tests/e2e/markdown.mjs && node tests/e2e/resilience.mjs"
+    "test:e2e": "node tests/e2e/suite.mjs && node tests/e2e/markdown.mjs && node tests/e2e/resilience.mjs && node tests/e2e/features.mjs"
   },
   "dependencies": {
     "mermaid": "^11.16.0",

@@ -18,11 +18,14 @@ This handbook is a complete guide to the markdown syntax Prism understands, and 
 - **Zoom** — magnify from 50% to 200% with the toolbar buttons, \`Ctrl\` \`+\` / \`Ctrl\` \`-\` / \`Ctrl\` \`0\`, or \`Ctrl\` + scroll wheel
 - **Collapsible sidebar** — press \`Ctrl\` \`B\` or click the panel icon to write distraction-free
 - **Search everything** — press \`Ctrl\` \`K\` to find any document by title or content
-- **Organize** — double-click a document in the sidebar to rename it, drag to reorder (or \`Alt\` \`↑\`/\`↓\`)
+- **Find & replace** — press \`Ctrl\` \`F\` to search the document you're editing; \`Enter\` and \`Shift\` \`Enter\` step through matches, and the panel can replace one match or all of them
+- **Outline** — press \`Ctrl\` \`Shift\` \`O\` for a heading list that follows your scrolling; click any entry to jump there
+- **Organize** — double-click a document in the sidebar to rename it, drag to reorder (or \`Alt\` \`↑\`/\`↓\`), and use the copy icon to duplicate it
 - **Open .md files** — use *Open .md / backup* in the sidebar, or simply **drag & drop** markdown files anywhere in the window
 - **Make it yours** — the gear menu offers six accent colors, five reading fonts, a colorful-headings toggle, and an adjustable reading width
-- **Download** — export any document as raw \`.md\` or PDF (dark or formal) — and **back up the whole workspace** as a single JSON file you can restore anytime
-- **Editor niceties** — \`Tab\` indents two spaces, \`Enter\` continues lists and quotes automatically, every heading gets a linkable anchor, and deleting a document always asks first
+- **Download** — export any document as raw \`.md\`, a self-contained \`.html\` page, or PDF (dark or formal) — and **back up the whole workspace** as a single JSON file you can restore anytime
+- **Editor niceties** — \`Tab\` indents two spaces and \`Shift\` \`Tab\` outdents (both work across a whole selection), \`Ctrl\` \`B\` / \`Ctrl\` \`I\` / \`Ctrl\` \`E\` wrap the selected text in bold, italics, or code, \`Enter\` continues lists and quotes automatically, every heading gets a linkable anchor, and deleting a document always asks first
+- **Live preview extras** — hover a code block for a **Copy** button, and click any task checkbox to tick it off right in the preview
 - **Private & local** — every document lives in your browser's localStorage; nothing is ever uploaded
 
 ## What is Markdown?
@@ -114,7 +117,7 @@ GitHub-style admonitions draw attention to important notes. Five flavors are sup
 
 ## Code blocks
 
-Fence code with three backticks and a language name for syntax highlighting. Prism highlights JavaScript, TypeScript, Python, HTML, CSS, JSON, Bash, SQL, Rust, and Go:
+Fence code with three backticks and a language name for syntax highlighting, and hover the block for a **Copy** button. Over forty languages are supported — JavaScript, TypeScript, Python, C, C++, C#, Java, Kotlin, Swift, Go, Rust, Ruby, PHP, Lua, R, Elixir, Haskell, SQL, HTML, CSS, JSON, YAML, TOML, Bash, PowerShell, Dockerfile, Makefile, Terraform, GraphQL, diffs, markdown itself, and more — including the short aliases you already type (\`yml\`, \`c++\`, \`rb\`, \`kt\`, \`tf\`, \`ps1\`, \`sh\`). Use \`text\` when you want no highlighting:
 
 \`\`\`ts
 interface Doc {
@@ -133,6 +136,36 @@ export function save(docs: Doc[]): void {
 def fibonacci(n: int) -> int:
     """Classic recursion demo."""
     return n if n < 2 else fibonacci(n - 1) + fibonacci(n - 2)
+\`\`\`
+
+\`\`\`cpp
+#include <vector>
+
+// C, C++, C#, Java, Kotlin, Swift and friends all highlight
+template <typename T>
+T sum(const std::vector<T>& xs) {
+  T total = 0;
+  for (const auto& x : xs) total += x;
+  return total;
+}
+\`\`\`
+
+\`\`\`yaml
+# config files too — YAML, TOML, INI, JSON
+name: prism
+build:
+  command: npm run build
+  publish: dist
+  minify: true
+\`\`\`
+
+\`\`\`diff
+--- a/README.md
++++ b/README.md
+@@ -1,3 +1,3 @@
+-Old line that went away
++New line that replaced it
+ unchanged context line
 \`\`\`
 
 ## Tables

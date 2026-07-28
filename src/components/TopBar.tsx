@@ -70,6 +70,17 @@ const DOC_LINES = (colors: string[]) => (
 const DOWNLOADS: Array<{ kind: DownloadKind; label: string; hint: string; icon: ReactNode; tile: string }> = [
   { kind: 'md', label: 'Markdown (.md)', hint: 'raw source file', icon: 'MD', tile: 'icon-md' },
   {
+    kind: 'html',
+    label: 'Web page (.html)',
+    hint: 'single styled file, diagrams included',
+    icon: (
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
+        <path d="M6 5.5 3.5 8 6 10.5M10 5.5 12.5 8 10 10.5" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    ),
+    tile: 'icon-html',
+  },
+  {
     kind: 'pdf-themed',
     label: 'PDF — as shown',
     hint: 'dark, exactly like the preview',
@@ -98,16 +109,21 @@ const DOWNLOADS: Array<{ kind: DownloadKind; label: string; hint: string; icon: 
   },
 ]
 
+// average adult silent-reading speed for prose
+const WORDS_PER_MINUTE = 200
+
 interface TopBarProps {
   title: string
   wordCount: number
   mode: Mode
   sidebarOpen: boolean
+  outlineOpen: boolean
   zoom: number
   settings: Settings
   onTitleChange: (title: string) => void
   onModeChange: (mode: Mode) => void
   onToggleSidebar: () => void
+  onToggleOutline: () => void
   onDownload: (kind: DownloadKind) => void
   onZoomBy: (delta: number) => void
   onZoomReset: () => void
@@ -119,11 +135,13 @@ export function TopBar({
   wordCount,
   mode,
   sidebarOpen,
+  outlineOpen,
   zoom,
   settings,
   onTitleChange,
   onModeChange,
   onToggleSidebar,
+  onToggleOutline,
   onDownload,
   onZoomBy,
   onZoomReset,
@@ -172,9 +190,27 @@ export function TopBar({
         onChange={(e) => onTitleChange(e.target.value)}
         placeholder="Untitled"
       />
-      <div className="word-count">
+      <div className="word-count" title={`${wordCount} ${wordCount === 1 ? 'word' : 'words'}`}>
         {wordCount} {wordCount === 1 ? 'word' : 'words'}
+        {wordCount > 0 && (
+          <span className="read-time"> · {Math.max(1, Math.round(wordCount / WORDS_PER_MINUTE))} min read</span>
+        )}
       </div>
+      <span className="topbar-divider" aria-hidden="true" />
+      <button
+        type="button"
+        className={'icon-btn outline-toggle' + (outlineOpen ? ' open' : '')}
+        onClick={onToggleOutline}
+        title={outlineOpen ? 'Hide outline (Ctrl+Shift+O)' : 'Show outline (Ctrl+Shift+O)'}
+        aria-label={outlineOpen ? 'Hide outline' : 'Show outline'}
+        aria-pressed={outlineOpen}
+      >
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4">
+          <path d="M2.5 4h4M2.5 8h7M2.5 12h5" strokeLinecap="round" />
+          <circle cx="12.4" cy="4" r="0.9" fill="currentColor" stroke="none" />
+          <circle cx="12.4" cy="12" r="0.9" fill="currentColor" stroke="none" />
+        </svg>
+      </button>
       <span className="topbar-divider" aria-hidden="true" />
       <div className="mode-toggle">
         {MODES.map((m) => (
@@ -183,9 +219,11 @@ export function TopBar({
             type="button"
             className={'mode-btn' + (mode === m.id ? ' active' : '')}
             onClick={() => onModeChange(m.id)}
+            title={m.label}
+            aria-label={m.label}
           >
             {m.icon}
-            {m.label}
+            <span className="mode-label">{m.label}</span>
           </button>
         ))}
       </div>
